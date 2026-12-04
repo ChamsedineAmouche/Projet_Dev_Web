@@ -2,9 +2,9 @@
 
 Application de quiz en ligne : un front-office public pour répondre au quiz et un back-office d'administration pour gérer les questions.
 
-**État actuel :** l'API Flask (`quiz-api`) est terminée. Le front-end n'est pas encore commencé.
+**État actuel :** l'API Flask (`quiz-api`) est terminée. Côté front (`quiz-ui`), les fondations sont en place (accueil, saisie du pseudo, services) ; restent le parcours des questions, la page de score et l'administration : voir [`quiz-ui/TODO.md`](quiz-ui/TODO.md).
 
-**Stack :** Python 3.13, Flask 3.1, Flask-CORS, SQLite, PyJWT 2.5.0, Docker + gunicorn.
+**Stack :** Python 3.13, Flask 3.1, Flask-CORS, SQLite, PyJWT 2.5.0, Docker + gunicorn · Vue 3, Vite, Vue Router, Axios, Bootstrap 5 (CDN), Nginx.
 
 ---
 
@@ -12,10 +12,15 @@ Application de quiz en ligne : un front-office public pour répondre au quiz et 
 
 - Git
 - Python 3.13
+- Node.js 24 LTS (minimum 22.18) et npm
 - Postman
 - Docker Desktop (seulement pour le lancement conteneurisé)
 
 ## 2. Démarrage rapide (local)
+
+Il faut deux terminaux : un pour l'API, un pour le front.
+
+### API (terminal 1)
 
 ```bash
 git clone https://github.com/ChamsedineAmouche/Projet_Dev_Web.git quiz-app
@@ -41,6 +46,26 @@ curl http://127.0.0.1:5001/quiz-info
 > **VS Code** : ouvrir `quiz-api/quiz-api.code-workspace`, puis lancer la configuration « Python: Flask » (même port).
 
 ⚠️ `python db_setup.py` **efface toutes les données** d'une base existante.
+
+### Front (terminal 2)
+
+Depuis la racine `quiz-app` :
+
+```bash
+cd quiz-ui
+npm install
+npm run dev
+```
+
+L'application s'ouvre sur http://localhost:3000. L'adresse de l'API vient uniquement de la variable `VITE_API_URL` (`quiz-ui/.env.development`) : ne jamais l'écrire en dur. Avant de pousser, `npm run build` doit passer.
+
+| Page | Route | État |
+|------|-------|------|
+| Accueil et meilleurs scores | `/` | fait |
+| Saisie du pseudo | `/new-quiz` | fait |
+| Questions | `/questions` | à faire |
+| Score | `/score` | à faire |
+| Administration | `/admin` | à faire |
 
 ## 3. Mot de passe administrateur
 
@@ -78,6 +103,8 @@ Après avoir lancé `Quiz TDD`, relancer `Data generation` pour retrouver les qu
 
 ## 5. Lancement avec Docker
 
+### API
+
 Arrêter d'abord le Flask local (même port 5001). Depuis `quiz-api/` :
 
 ```bash
@@ -90,6 +117,30 @@ La base du conteneur est **vide, sans tables** : lancer ensuite la collection `D
 - Arrêt : `Ctrl+C`, ou `docker stop quiz-local-api` depuis un autre terminal.
 - Avec `--rm`, les données sont perdues à l'arrêt du conteneur.
 - Après une modification du code, refaire le `docker build`.
+
+### Front
+
+Dans un second terminal, depuis `quiz-ui/` (l'API tourne dans le premier) :
+
+```bash
+docker image build -t quiz-local-ui .
+docker container run -it --rm -p 3000:80 --name quiz-local-ui quiz-local-ui
+```
+
+Ouvrir http://localhost:3000. Rafraîchir une sous-page (`/admin`, `/new-quiz`) donne une 404 : c'est le comportement du Nginx par défaut, et le TP demande de ne pas ajouter de configuration.
+
+### Images de production
+
+`quiz-ui/Dockerfile.prod` appelle l'API sur le chemin relatif `/api` (redirection assurée par le serveur de l'école). Ces images ne sont pas encore publiées. Sur un Mac Apple Silicon, les construire pour `linux/amd64` :
+
+```bash
+# depuis quiz-api/
+docker build --platform linux/amd64 -t <compte-dockerhub>/quiz-prod-api .
+# depuis quiz-ui/
+docker build --platform linux/amd64 -f Dockerfile.prod -t <compte-dockerhub>/quiz-prod-ui .
+```
+
+Avant de les publier, voir la section « Limites connues ».
 
 ## 6. API
 
@@ -182,6 +233,17 @@ quiz-app/
 ├── README.md
 ├── docs/
 │   └── Schema_base_de_donnees.png
+├── quiz-ui/
+│   ├── src/
+│   │   ├── views/           # pages (une par route)
+│   │   ├── components/      # composants réutilisables
+│   │   ├── services/        # appels API et localStorage
+│   │   ├── router/          # routes
+│   │   └── assets/main.css  # thème commun (classes qs-*)
+│   ├── .env.development     # adresse de l'API en développement
+│   ├── Dockerfile           # image locale
+│   ├── Dockerfile.prod      # image de production
+│   └── TODO.md              # tâches restantes
 └── quiz-api/
     ├── app.py               # routes Flask et contrôle d'accès
     ├── jwt_utils.py         # création et vérification des tokens (fourni par l'école)
@@ -205,10 +267,13 @@ quiz-app/
 | 500 `no such table` | Base non initialisée | `python db_setup.py` ou `POST /rebuild-db` |
 | 500 `database is locked` | Modifications non enregistrées dans DB Browser | Faire « Write Changes » ou fermer la base |
 | 401 sur une route admin | Token absent ou expiré | Refaire `/login` |
+| « Impossible de joindre le serveur » sur le front | API arrêtée ou sur un autre port | Lancer l'API sur le port 5001 |
+| `Port 3000 is already in use` | Front ou conteneur déjà lancé | Arrêter l'autre |
+| `Could not read package.json` | Commande npm lancée hors de `quiz-ui` | `cd quiz-ui` |
 
 ## 10. Limites connues (avant toute mise en production)
 
-- Le secret JWT est écrit dans `jwt_utils.py` : à déplacer en variable d'environnement, et à ne pas publier.
+- Le secret JWT est écrit dans `jwt_utils.py` et le hash du mot de passe dans `app.py`. Les images Docker Hub demandées au rendu sont publiques : utiliser un secret long et dédié, et aucun mot de passe personnel.
 - CORS accepte toutes les origines.
 - `isCorrect` est visible sur les routes publiques de lecture (le contrat d'API l'impose).
-- Le pseudo des joueurs apparaît dans le classement public : le front devra le leur indiquer.
+- Le pseudo des joueurs apparaît dans le classement public : la page de saisie du pseudo le leur indique.
