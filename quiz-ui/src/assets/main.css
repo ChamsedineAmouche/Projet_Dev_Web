@@ -1,0 +1,108 @@
+/* Thème commun "Quiz Sport". Réutilisez ces classes, n'en recréez pas. */
+:root {
+  --qs-night: #0d1b2a;
+  --qs-night-light: #1b2f45;
+  --qs-grass: #1fa357;
+  --qs-grass-dark: #17803f;
+  --qs-gold: #ffc53d;
+  --qs-red: #d93a3a;
+  --qs-bg: #f2f5f8;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--qs-bg);
+  color: var(--qs-night);
+}
+
+/* Conteneur centré de chaque page */
+.qs-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem 1rem 3rem;
+}
+
+/* Bloc blanc */
+.qs-card {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(13, 27, 42, 0.08);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.qs-title {
+  font-weight: 800;
+  margin-bottom: 1rem;
+}
+
+/* Boutons : ajouter qs-btn + une variante */
+.qs-btn {
+  display: inline-block;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  padding: 0.6rem 1.4rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.qs-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.qs-btn-primary {
+  background: var(--qs-grass);
+  color: #fff;
+}
+.qs-btn-primary:hover:not(:disabled) {
+  background: var(--qs-grass-dark);
+  color: #fff;
+}
+.qs-btn-secondary {
+  background: #fff;
+  border-color: var(--qs-night);
+  color: var(--qs-night);
+}
+.qs-btn-secondary:hover:not(:disabled) {
+  background: var(--qs-night);
+  color: #fff;
+}
+.qs-btn-danger {
+  background: var(--qs-red);
+  color: #fff;
+}
+
+/* Réponse cliquable d'une question */
+.qs-answer {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 2px solid #d5dde6;
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+.qs-answer:hover:not(:disabled) {
+  border-color: var(--qs-grass);
+  background: #eefaf3;
+}
+
+.qs-image {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin: 0 auto 1rem;
+  border-radius: 12px;
+}
+
+/* Messages */
+.qs-error {
+  color: var(--qs-red);
+  font-weight: 600;
+}
+.qs-muted {
+  color: #5c6b7a;
+  font-size: 0.9rem;
+}

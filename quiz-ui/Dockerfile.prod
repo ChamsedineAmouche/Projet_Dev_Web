@@ -1,0 +1,19 @@
+# Étape 1 : construction du bundle
+FROM node:lts-alpine AS build
+
+RUN npm install -g @vue/cli
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm install
+COPY . .
+
+# En production, l'API est servie sur le même domaine sous /api
+ENV VITE_API_URL=/api
+
+RUN npm run build
+
+# Étape 2 : Nginx sert les fichiers générés
+FROM nginx
+COPY --from=build /app/dist /usr/share/nginx/html
