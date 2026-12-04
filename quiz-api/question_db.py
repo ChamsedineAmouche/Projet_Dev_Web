@@ -110,3 +110,38 @@ def delete_all_questions():
     with transaction() as cursor:
         cursor.execute("delete from Answer")
         cursor.execute("delete from Question")
+
+
+def update_question(question_id, question):
+    """Remplace la question et ses réponses, en la déplaçant si besoin.
+    Retourne False si elle n'existe pas."""
+    with transaction() as cursor:
+        row = cursor.execute("select position from Question where id = ?", (question_id,)).fetchone()
+        if row is None:
+            return False
+
+        old, new = row["position"], question.position
+        count = cursor.execute("select count(*) from Question").fetchone()[0]
+        if new > count:
+            raise ValueError(f"position doit être comprise entre 1 et {count}")
+
+        if new < old:
+            # La question monte : celles entre new et old descendent d'un cran
+            cursor.execute(
+                "update Question set position = position + 1 where position >= ? and position < ?",
+                (new, old),
+            )
+        elif new > old:
+            # La question descend : celles entre old et new remontent d'un cran
+            cursor.execute(
+                "update Question set position = position - 1 where position > ? and position <= ?",
+                (old, new),
+            )
+
+        cursor.execute(
+            "update Question set position = ?, title = ?, text = ?, image = ? where id = ?",
+            (new, question.title, question.text, question.image, question_id),
+        )
+        cursor.execute("delete from Answer where question_id = ?", (question_id,))
+        insert_answers(cursor, question_id, question.possible_answers)
+        return True
