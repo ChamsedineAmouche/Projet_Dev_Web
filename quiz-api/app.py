@@ -1,8 +1,8 @@
 from flask import Flask, request
 from flask_cors import CORS
 from werkzeug.security import check_password_hash
-from question import question_from_json
-from question_db import insert_question
+from question import question_from_json, question_to_json
+from question_db import insert_question, get_question_by_id, get_question_by_position
 
 import jwt_utils
 
@@ -47,6 +47,24 @@ def post_question():
     except ValueError as error:
         return {'error': str(error)}, 400
     return {'id': question_id}, 200
+
+@app.route('/questions/<int:question_id>', methods=['GET'])
+def get_question(question_id):
+    question = get_question_by_id(question_id)
+    if question is None:
+        return {'error': 'Question introuvable'}, 404
+    return question_to_json(question), 200
+
+
+@app.route('/questions', methods=['GET'])
+def get_question_at_position():
+    position = request.args.get('position', type=int)
+    if position is None:
+        return {'error': 'Le paramètre position est obligatoire'}, 400
+    question = get_question_by_position(position)
+    if question is None:
+        return {'error': 'Question introuvable'}, 404
+    return question_to_json(question), 200
 
 if __name__ == "__main__":
     app.run()

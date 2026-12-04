@@ -2,7 +2,7 @@ import os
 import sqlite3
 from contextlib import contextmanager
 
-from question import Question
+from question import Answer, Question
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "quiz.db")
 
@@ -42,7 +42,46 @@ def insert_question(question):
             "insert into Question (position, title, text, image) values (?, ?, ?, ?)",
             (question.position, question.title, question.text, question.image),
         )
-        return cursor.lastrowid
+        question_id = cursor.lastrowid
+        insert_answers(cursor, question_id, question.possible_answers)
+        return question_id
+
+
+def insert_answers(cursor, question_id, answers):
+    """Insère les réponses en conservant leur ordre."""
+    for position, answer in enumerate(answers, start=1):
+        cursor.execute(
+            "insert into Answer (question_id, position, text, is_correct) values (?, ?, ?, ?)",
+            (question_id, position, answer.text, int(answer.is_correct)),
+        )
+
+
+def get_question_by_id(question_id):
+    """Retourne la Question, ou None si elle n'existe pas."""
+    with transaction() as cursor:
+        row = cursor.execute("select * from Question where id = ?", (question_id,)).fetchone()
+        return load_question(cursor, row)
+
+
+def get_question_by_position(position):
+    """Retourne la Question à cette position, ou None si elle n'existe pas."""
+    with transaction() as cursor:
+        row = cursor.execute("select * from Question where position = ?", (position,)).fetchone()
+        return load_question(cursor, row)
+
+
+def load_question(cursor, row):
+    """Complète une ligne Question avec ses réponses."""
+    if row is None:
+        return None
+    question = question_from_row(row)
+    rows = cursor.execute(
+        "select * from Answer where question_id = ? order by position", (question.id,)
+    ).fetchall()
+    question.possible_answers = [
+        Answer(r["text"], bool(r["is_correct"]), r["id"]) for r in rows
+    ]
+    return question
 
 
 def question_from_row(row):
