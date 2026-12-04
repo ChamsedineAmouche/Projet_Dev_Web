@@ -87,3 +87,26 @@ def load_question(cursor, row):
 def question_from_row(row):
     """Ligne d'un select -> objet Question."""
     return Question(row["position"], row["title"], row["text"], row["image"], row["id"])
+
+
+def delete_question(question_id):
+    """Supprime la question et ses réponses. Retourne False si elle n'existe pas."""
+    with transaction() as cursor:
+        row = cursor.execute("select position from Question where id = ?", (question_id,)).fetchone()
+        if row is None:
+            return False
+        cursor.execute("delete from Answer where question_id = ?", (question_id,))
+        cursor.execute("delete from Question where id = ?", (question_id,))
+        # Referme le trou laissé dans l'ordre des questions
+        cursor.execute(
+            "update Question set position = position - 1 where position > ?",
+            (row["position"],),
+        )
+        return True
+
+
+def delete_all_questions():
+    """Supprime toutes les questions et leurs réponses."""
+    with transaction() as cursor:
+        cursor.execute("delete from Answer")
+        cursor.execute("delete from Question")
