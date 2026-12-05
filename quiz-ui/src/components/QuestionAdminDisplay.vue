@@ -1,15 +1,37 @@
 <script setup>
-// CAMARADE B : détail d'une question, avec Éditer et Supprimer.
+// camarade B : détail d'une question, avec éditer et supprimer
+import { ref } from 'vue';
+import quizApiService from '@/services/QuizApiService';
+import authStorageService from '@/services/AuthStorageService';
+
 const props = defineProps({
   question: { type: Object, required: true },
 });
-const emit = defineEmits(['edit-clicked', 'question-deleted', 'back-clicked']);
+const emit = defineEmits(['edit-clicked', 'question-deleted', 'back-clicked', 'unauthorized']);
+const errorMessage = ref('');
 
 async function removeQuestion() {
-  // TODO : demander confirmation (window.confirm),
-  //  deleteQuestion(props.question.id, authStorageService.getToken())
-  //  204 -> emit('question-deleted') ; sinon afficher une erreur
-  console.log('TODO supprimer', props.question.id);
+  // on demande confirmation avant de supprimer
+  if (!window.confirm('Supprimer cette question ?')) {
+    return;
+  }
+
+  errorMessage.value = '';
+  const response = await quizApiService.deleteQuestion(
+    props.question.id,
+    authStorageService.getToken()
+  );
+
+  if (response.status === 204) {
+    // la liste se recharge quand on revient dessus
+    emit('question-deleted');
+  } else if (response.status === 401) {
+    emit('unauthorized');
+  } else if (response.status === 0) {
+    errorMessage.value = 'Serveur injoignable';
+  } else {
+    errorMessage.value = response.data?.error ?? 'Suppression impossible';
+  }
 }
 </script>
 
@@ -30,6 +52,8 @@ async function removeQuestion() {
         {{ answer.isCorrect ? '✅' : '▫️' }} {{ answer.text }}
       </li>
     </ul>
+
+    <p v-if="errorMessage" class="qs-error">{{ errorMessage }}</p>
 
     <div class="d-flex flex-wrap gap-2">
       <button
