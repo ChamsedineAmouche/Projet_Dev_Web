@@ -1,11 +1,11 @@
 <script setup>
-// CAMARADE B : login, déconnexion et aiguillage entre les écrans admin.
+// camarade B : login, déconnexion et aiguillage entre les écrans admin
 import { ref } from 'vue';
 import authStorageService from '@/services/AuthStorageService';
 import QuestionsList from '@/components/QuestionsList.vue';
 import QuestionAdminDisplay from '@/components/QuestionAdminDisplay.vue';
 import QuestionEdition from '@/components/QuestionEdition.vue';
-// Il te faudra : import quizApiService from '@/services/QuizApiService';
+import quizApiService from '@/services/QuizApiService';
 
 const token = ref(authStorageService.getToken());
 const password = ref('');
@@ -15,14 +15,29 @@ const adminMode = ref('list'); // 'list' | 'detail' | 'edit'
 const selectedQuestion = ref(null); // null en mode 'edit' = création
 
 async function connect() {
-  // TODO : login(password.value)
-  //  200 -> authStorageService.saveToken(response.data.token) ; token.value = ...
-  //  401 -> errorMessage.value = 'Mauvais mot de passe'
-  //  autre -> 'Serveur injoignable'
+  errorMessage.value = '';
+  const response = await quizApiService.login(password.value);
+
+  if (response.status === 200) {
+    // on garde le token dans le localstorage
+    authStorageService.saveToken(response.data.token);
+    token.value = response.data.token;
+    password.value = '';
+  } else if (response.status === 401) {
+    errorMessage.value = 'Mauvais mot de passe';
+  } else {
+    // status 0 = api injoignable
+    errorMessage.value = 'Serveur injoignable';
+  }
 }
 
 function disconnect() {
-  // TODO : authStorageService.clear(), vider token, revenir au mode 'list'
+  // on vide le token et on retourne sur le form de connexion
+  authStorageService.clear();
+  token.value = null;
+  password.value = '';
+  selectedQuestion.value = null;
+  adminMode.value = 'list';
 }
 
 function showList() {
@@ -37,8 +52,11 @@ function showEdition(question = null) {
   selectedQuestion.value = question;
   adminMode.value = 'edit';
 }
-// Si un appel renvoie 401 dans un sous-composant : le token a expiré (1 h),
-// émettre un évènement et appeler disconnect().
+// un sous composant renvoie 401 : token expire (1h), on deconnecte et on affiche le msg
+function onUnauthorized() {
+  disconnect();
+  errorMessage.value = 'Session expirée, reconnecte toi';
+}
 </script>
 
 <template>
@@ -74,12 +92,14 @@ function showEdition(question = null) {
         @edit-clicked="showEdition"
         @question-deleted="showList"
         @back-clicked="showList"
+        @unauthorized="onUnauthorized"
       />
       <QuestionEdition
         v-else
         :question="selectedQuestion"
         @saved="showList"
         @cancelled="showList"
+        @unauthorized="onUnauthorized"
       />
     </template>
   </div>

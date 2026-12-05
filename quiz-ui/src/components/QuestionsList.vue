@@ -1,13 +1,30 @@
 <script setup>
-// CAMARADE B : liste de toutes les questions.
-import { ref } from 'vue';
+// camarade B : liste de toutes les questions
+import { ref, onMounted } from 'vue';
+import quizApiService from '@/services/QuizApiService';
 
 const emit = defineEmits(['question-selected', 'create-clicked']);
 const questions = ref([]);
+const errorMessage = ref('');
 
-// TODO onMounted : l'API n'a pas de route "toutes les questions".
-//  getQuizInfo() donne size, puis getQuestion(position) pour position = 1..size
-//  et on range chaque response.data dans questions.
+onMounted(async () => {
+  // recupere la taille du quiz puis chaque question par position
+  const info = await quizApiService.getQuizInfo();
+  if (info.status !== 200) {
+    errorMessage.value = 'Serveur injoignable';
+    return;
+  }
+
+  const loaded = [];
+  for (let position = 1; position <= info.data.size; position++) {
+    const response = await quizApiService.getQuestion(position);
+    if (response.status === 200) {
+      loaded.push(response.data);
+    }
+  }
+  // on trie par position au cas ou
+  questions.value = loaded.sort((a, b) => a.position - b.position);
+});
 </script>
 
 <template>
@@ -21,7 +38,8 @@ const questions = ref([]);
       Créer une question
     </button>
 
-    <p v-if="questions.length === 0" class="qs-muted">Aucune question à afficher.</p>
+    <p v-if="errorMessage" class="qs-error">{{ errorMessage }}</p>
+    <p v-else-if="questions.length === 0" class="qs-muted">Aucune question à afficher.</p>
     <button
       v-for="question in questions"
       :key="question.id"

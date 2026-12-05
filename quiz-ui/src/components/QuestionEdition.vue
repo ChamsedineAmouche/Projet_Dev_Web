@@ -1,12 +1,14 @@
 <script setup>
-// CAMARADE B : création (question = null) ou édition d'une question.
-import { ref } from 'vue';
+// camarade B : création (question = null) ou édition d'une question
+import { ref, onMounted } from 'vue';
 import ImageUpload from '@/components/ImageUpload.vue';
+import quizApiService from '@/services/QuizApiService';
+import authStorageService from '@/services/AuthStorageService';
 
 const props = defineProps({
   question: { type: Object, default: null },
 });
-const emit = defineEmits(['saved', 'cancelled']);
+const emit = defineEmits(['saved', 'cancelled', 'unauthorized']);
 
 // Copie locale : les props sont en lecture seule
 const position = ref(props.question?.position ?? 1);
@@ -29,14 +31,44 @@ function setCorrectAnswer(index) {
 }
 
 async function save() {
-  // TODO : construire
-  //  { position, title, text, image, possibleAnswers: answers.value }
-  //  puis updateQuestion(id, ..., token) si props.question, sinon createQuestion(...)
-  //  200 (création) ou 204 (modification) -> emit('saved')
-  //  400 -> errorMessage.value = response.data.error
-  // Astuce : en création, position par défaut = size + 1 (getQuizInfo)
-  console.log('TODO enregistrer', title.value);
+  errorMessage.value = '';
+  const body = {
+    position: position.value,
+    title: title.value,
+    text: text.value,
+    image: image.value,
+    possibleAnswers: answers.value,
+  };
+  const token = authStorageService.getToken();
+
+  // modif si on a une question sinon creation
+  const response = props.question
+    ? await quizApiService.updateQuestion(props.question.id, body, token)
+    : await quizApiService.createQuestion(body, token);
+
+  if (response.status === 200 || response.status === 204) {
+    emit('saved');
+  } else if (response.status === 401) {
+    emit('unauthorized');
+  } else if (response.status === 400) {
+    // ya une erreur 400 on affiche le msg
+    errorMessage.value = response.data?.error ?? 'Question invalide';
+  } else if (response.status === 0) {
+    errorMessage.value = 'Serveur injoignable';
+  } else {
+    errorMessage.value = response.data?.error ?? 'Enregistrement impossible';
+  }
 }
+
+onMounted(async () => {
+  // en creation la position par defaut c'est size + 1
+  if (!props.question) {
+    const info = await quizApiService.getQuizInfo();
+    if (info.status === 200) {
+      position.value = info.data.size + 1;
+    }
+  }
+});
 </script>
 
 <template>
