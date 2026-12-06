@@ -1,13 +1,12 @@
 <script setup>
 // CAMARADE A : composant "smart", il charge les questions et enregistre le score.
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import QuestionDisplay from '@/components/QuestionDisplay.vue';
+import quizApiService from '@/services/QuizApiService';
+import participationStorageService from '@/services/ParticipationStorageService';
 
-// Imports dont tu auras besoin :
-//   import { onMounted } from 'vue';
-//   import { useRouter } from 'vue-router';
-//   import quizApiService from '@/services/QuizApiService';
-//   import participationStorageService from '@/services/ParticipationStorageService';
+const router = useRouter();
 
 const currentQuestion = ref(null);
 const currentQuestionPosition = ref(1);
@@ -15,8 +14,11 @@ const totalNumberOfQuestions = ref(0);
 const selectedAnswers = []; // ex. [2, 1, 4, ...] (une position par question)
 
 async function loadQuestionByPosition(position) {
-  // TODO : getQuestion(position) puis ranger response.data dans currentQuestion
-  console.log('TODO charger la question', position);
+  const response = await quizApiService.getQuestion(position);
+  if (response.status === 200) {
+    currentQuestion.value = response.data;
+    currentQuestionPosition.value = position;
+  }
 }
 
 async function answerClickedHandler(answerPosition) {
@@ -30,8 +32,20 @@ async function answerClickedHandler(answerPosition) {
 //          saveParticipationScore(response.data) puis router.push('/score')
 // }
 
-// TODO onMounted : si pas de pseudo -> router.replace('/new-quiz')
-//                  sinon getQuizInfo() (size) puis loadQuestionByPosition(1)
+onMounted(async () => {
+  // Sans pseudo, le joueur n'est pas passé par /new-quiz
+  if (!participationStorageService.getPlayerName()) {
+    router.replace('/new-quiz');
+    return;
+  }
+
+  const response = await quizApiService.getQuizInfo();
+  if (response.status === 200) {
+    totalNumberOfQuestions.value = response.data.size;
+    await loadQuestionByPosition(1);
+  }
+});
+
 // TODO : gérer les erreurs (status différent de 200) avec un message qs-error
 </script>
 
@@ -46,15 +60,6 @@ async function answerClickedHandler(answerPosition) {
         @answer-clicked="answerClickedHandler"
       />
     </template>
-    <div v-else class="qs-card text-center">
-      <p>Page des questions : à développer (voir TODO.md).</p>
-      <button
-        type="button"
-        class="qs-btn qs-btn-secondary"
-        @click="loadQuestionByPosition(1)"
-      >
-        Test (log console)
-      </button>
-    </div>
+    <p v-else class="qs-card text-center qs-muted">Chargement…</p>
   </div>
 </template>
