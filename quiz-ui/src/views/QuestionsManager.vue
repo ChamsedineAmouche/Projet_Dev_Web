@@ -22,9 +22,12 @@ async function loadQuestionByPosition(position) {
 }
 
 async function answerClickedHandler(answerPosition) {
-  // TODO : ajouter answerPosition à selectedAnswers,
-  //        puis question suivante, ou endQuiz() si c'était la dernière
   selectedAnswers.push(answerPosition);
+
+  if (currentQuestionPosition.value < totalNumberOfQuestions.value) {
+    await loadQuestionByPosition(currentQuestionPosition.value + 1);
+  }
+  // TODO : sinon c'était la dernière question -> endQuiz()
 }
 
 // async function endQuiz() {
