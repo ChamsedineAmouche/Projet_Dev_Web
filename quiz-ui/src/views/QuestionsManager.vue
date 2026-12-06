@@ -26,14 +26,20 @@ async function answerClickedHandler(answerPosition) {
 
   if (currentQuestionPosition.value < totalNumberOfQuestions.value) {
     await loadQuestionByPosition(currentQuestionPosition.value + 1);
+  } else {
+    await endQuiz();
   }
-  // TODO : sinon c'était la dernière question -> endQuiz()
 }
 
-// async function endQuiz() {
-//   TODO : submitParticipation(getPlayerName(), selectedAnswers)
-//          saveParticipationScore(response.data) puis router.push('/score')
-// }
+// Dernière question répondue : on envoie toutes les réponses à l'API
+async function endQuiz() {
+  const playerName = participationStorageService.getPlayerName();
+  const response = await quizApiService.submitParticipation(playerName, selectedAnswers);
+  if (response.status === 200) {
+    participationStorageService.saveParticipationScore(response.data);
+    router.push('/score');
+  }
+}
 
 onMounted(async () => {
   // Sans pseudo, le joueur n'est pas passé par /new-quiz
