@@ -1,12 +1,12 @@
 <script setup>
 // CAMARADE A : score du joueur, classement, meilleurs scores actualisés.
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import ScoreList from '@/components/ScoreList.vue';
+import quizApiService from '@/services/QuizApiService';
+import participationStorageService from '@/services/ParticipationStorageService';
 
-// Imports dont tu auras besoin :
-//   import { onMounted } from 'vue';
-//   import quizApiService from '@/services/QuizApiService';
-//   import participationStorageService from '@/services/ParticipationStorageService';
+const router = useRouter();
 
 const playerName = ref('');
 const score = ref(0);
@@ -14,11 +14,30 @@ const totalQuestions = ref(0);
 const rank = ref(0); // 1 = premier
 const scores = ref([]);
 
-// TODO onMounted :
-//  1. result = getParticipationScore() ; si null -> rediriger vers '/'
-//  2. playerName et score = result.playerName et result.score
-//  3. getQuizInfo() -> scores et totalQuestions (data.size)
-//  4. rank = index de la première ligne avec le même playerName et le même score, + 1
+onMounted(async () => {
+  // Sans résultat enregistré, le joueur n'a pas fini de quiz
+  const result = participationStorageService.getParticipationScore();
+  if (!result) {
+    router.replace('/');
+    return;
+  }
+
+  playerName.value = result.playerName;
+  score.value = result.score;
+  totalQuestions.value = result.answersSummaries.length;
+
+  // Classement actualisé (il contient déjà la participation du joueur)
+  const response = await quizApiService.getQuizInfo();
+  if (response.status === 200) {
+    scores.value = response.data.scores;
+    // À score égal, l'API classe les plus anciens d'abord :
+    // la participation du joueur est donc la dernière qui correspond
+    const index = scores.value.findLastIndex(
+      (entry) => entry.playerName === playerName.value && entry.score === score.value,
+    );
+    rank.value = index + 1;
+  }
+});
 </script>
 
 <template>
