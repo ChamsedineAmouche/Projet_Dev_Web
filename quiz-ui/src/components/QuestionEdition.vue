@@ -26,8 +26,10 @@ const answers = ref(
 const errorMessage = ref('');
 
 // Une seule bonne réponse : cocher une case décoche les autres
-function setCorrectAnswer(index) {
+function setCorrectAnswer(index, event) {
   answers.value.forEach((answer, i) => (answer.isCorrect = i === index));
+  // sans cela, décocher l'unique case cochée la laisse vide à l'écran
+  event.target.checked = true;
 }
 
 async function save() {
@@ -104,7 +106,7 @@ onMounted(async () => {
           type="checkbox"
           :checked="answer.isCorrect"
           :aria-label="`Réponse ${index + 1} correcte`"
-          @click.prevent="setCorrectAnswer(index)"
+          @change="setCorrectAnswer(index, $event)"
         />
       </div>
       <input
