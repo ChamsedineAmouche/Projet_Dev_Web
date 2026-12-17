@@ -3,6 +3,8 @@
 defineProps({
   // objet renvoyé par GET /questions?position=n
   question: { type: Object, required: true },
+  // true pendant un envoi : empêche le double clic
+  disabled: { type: Boolean, default: false },
 });
 
 // position de la réponse choisie : 1, 2, 3 ou 4
@@ -21,6 +23,7 @@ const emit = defineEmits(['answer-clicked']);
       :key="answer.id"
       type="button"
       class="qs-answer"
+      :disabled="disabled"
       @click="emit('answer-clicked', index + 1)"
     >
       {{ answer.text }}
