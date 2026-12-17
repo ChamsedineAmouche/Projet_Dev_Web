@@ -7,7 +7,7 @@ from participation_db import add_participation, delete_all_participations, get_q
 from db_setup import rebuild_database
 import jwt_utils
 
-ADMIN_PASSWORD_HASH = 'scrypt:32768:8:1$Gl81NS6tyu1GwEZ6$a21f871675185fb8664f3b7f559882c39b9acd34aaed4711f24089bbb6b0afe13ae075b7ba89f57d93fa8e03ce919674d56277cc21f237e9423ab0b9b0f33cd6'
+ADMIN_PASSWORD_HASH = 'scrypt:32768:8:1$hCO4EPDkk6MrpNa9$133a48542e23ac4d65f65160ba09d93e0e4bc856f41564900b91d31a089a3079766bf60506f788daba7b5530b3ad18daa00d9a635a825e993b1530f4b7f69590'
 
 app = Flask(__name__)
 CORS(app)

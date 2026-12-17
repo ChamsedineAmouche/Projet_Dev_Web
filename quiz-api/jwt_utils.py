@@ -12,7 +12,7 @@ class JwtError(Exception):
         super().__init__(self.message)
 
 
-secret = "6f43af6a0e94f4cc5c13cfd03add031f988d5c366f8efc6136bbea132555d2a7"
+secret = "0d437b1349acf7fde4c728fd32d2b41104da3fb55b37623d4ccad30462c6b100"
 expiration_in_seconds = 3600
 
 
