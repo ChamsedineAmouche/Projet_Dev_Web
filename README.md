@@ -2,16 +2,22 @@
 
 Application de quiz en ligne : un front-office public pour répondre au quiz et un back-office d'administration pour gérer les questions.
 
-**État actuel :** l'API Flask (`quiz-api`) est terminée. Côté front (`quiz-ui`), les fondations sont en place (accueil, saisie du pseudo, services) ; restent le parcours des questions, la page de score et l'administration : voir [`quiz-ui/TODO.md`](quiz-ui/TODO.md).
-
 **Stack :** Python 3.13, Flask 3.1, Flask-CORS, SQLite, PyJWT 2.5.0, Docker + gunicorn · Vue 3, Vite, Vue Router, Axios, Bootstrap 5 (CDN), Nginx.
+
+---
+
+**Groupe 6**
+
+Chamsedine AMOUCHE
+Mamadou BA
+Ilyes ZEROUAL
 
 ---
 
 ## 1. Prérequis
 
 - Git
-- Python 3.13
+- Python 3.15
 - Node.js 24 LTS (minimum 22.18) et npm
 - Postman
 - Docker Desktop (seulement pour le lancement conteneurisé)
@@ -59,24 +65,17 @@ npm run dev
 
 L'application s'ouvre sur http://localhost:3000. L'adresse de l'API vient uniquement de la variable `VITE_API_URL` (`quiz-ui/.env.development`) : ne jamais l'écrire en dur. Avant de pousser, `npm run build` doit passer.
 
-| Page | Route | État |
-|------|-------|------|
-| Accueil et meilleurs scores | `/` | fait |
-| Saisie du pseudo | `/new-quiz` | fait |
-| Questions | `/questions` | à faire |
-| Score | `/score` | à faire |
-| Administration | `/admin` | à faire |
+| Page | Route |
+|------|-------|
+| Accueil et meilleurs scores | `/` |
+| Saisie du pseudo | `/new-quiz` |
+| Questions | `/questions` |
+| Score | `/score` |
+| Administration | `/admin` |
 
 ## 3. Mot de passe administrateur
 
-Le mot de passe n'est pas dans le dépôt : seul son hash l'est (`ADMIN_PASSWORD_HASH` dans `app.py`). Deux possibilités :
-
-- demander le mot de passe à l'auteur (hors dépôt) ;
-- en choisir un pour son poste, générer son hash (venv activé) et remplacer la valeur de `ADMIN_PASSWORD_HASH`, sans commiter ce changement :
-
-```bash
-python -c "from getpass import getpass; from werkzeug.security import generate_password_hash; print(generate_password_hash(getpass('Mot de passe : ')))"
-```
+le mot de passe du rendu est iloveflask (le dépôt est privé, seul son hash est dans le code).
 
 ## 4. Charger les questions et tester (Postman)
 
@@ -131,16 +130,21 @@ Ouvrir http://localhost:3000. Rafraîchir une sous-page (`/admin`, `/new-quiz`) 
 
 ### Images de production
 
-`quiz-ui/Dockerfile.prod` appelle l'API sur le chemin relatif `/api` (redirection assurée par le serveur de l'école). Ces images ne sont pas encore publiées. Sur un Mac Apple Silicon, les construire pour `linux/amd64` :
+Les images de production sont publiées sur Docker Hub (publiques) :
+
+- https://hub.docker.com/r/chamsedineamouche/quiz-prod-api
+- https://hub.docker.com/r/chamsedineamouche/quiz-prod-ui
+
+Publication (après `docker login`) :
 
 ```bash
-# depuis quiz-api/
-docker build --platform linux/amd64 -t <compte-dockerhub>/quiz-prod-api .
-# depuis quiz-ui/
-docker build --platform linux/amd64 -f Dockerfile.prod -t <compte-dockerhub>/quiz-prod-ui .
+docker image push chamsedineamouche/quiz-prod-api
+docker image push chamsedineamouche/quiz-prod-ui
 ```
 
-Avant de les publier, voir la section « Limites connues ».
+Sur un Mac Apple Silicon, l'image de production de l'API se lance avec `--platform linux/amd64` :
+`docker container run --platform linux/amd64 -it --rm -p 5001:5000 chamsedineamouche/quiz-prod-api`.
+Le front de production appelle `/api` : il ne fonctionne pas seul en local.
 
 ## 6. API
 
@@ -243,7 +247,6 @@ quiz-app/
 │   ├── .env.development     # adresse de l'API en développement
 │   ├── Dockerfile           # image locale
 │   ├── Dockerfile.prod      # image de production
-│   └── TODO.md              # tâches restantes
 └── quiz-api/
     ├── app.py               # routes Flask et contrôle d'accès
     ├── jwt_utils.py         # création et vérification des tokens (fourni par l'école)
@@ -270,10 +273,3 @@ quiz-app/
 | « Impossible de joindre le serveur » sur le front | API arrêtée ou sur un autre port | Lancer l'API sur le port 5001 |
 | `Port 3000 is already in use` | Front ou conteneur déjà lancé | Arrêter l'autre |
 | `Could not read package.json` | Commande npm lancée hors de `quiz-ui` | `cd quiz-ui` |
-
-## 10. Limites connues (avant toute mise en production)
-
-- Le secret JWT est écrit dans `jwt_utils.py` et le hash du mot de passe dans `app.py`. Les images Docker Hub demandées au rendu sont publiques : utiliser un secret long et dédié, et aucun mot de passe personnel.
-- CORS accepte toutes les origines.
-- `isCorrect` est visible sur les routes publiques de lecture (le contrat d'API l'impose).
-- Le pseudo des joueurs apparaît dans le classement public : la page de saisie du pseudo le leur indique.
